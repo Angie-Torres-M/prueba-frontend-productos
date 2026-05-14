@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 
 // API Simulada
 const fetchProducts = () => {
@@ -6,7 +6,7 @@ const fetchProducts = () => {
     setTimeout(() => {
       if (Math.random() > 0.1) {
         resolve([
-          { id: 1, name: "Bolsa de Lona", price: 450, discount: 10 }, // 10% de descuento
+          { id: 1, name: "Bolsa de Lona", price: 450, discount: 10 },
           { id: 2, name: "Gorra Deportiva", price: 200, discount: 0 },
           { id: 3, name: "Tenis Running", price: 1200, discount: 15 },
         ]);
@@ -18,41 +18,97 @@ const fetchProducts = () => {
 };
 
 const ProductList = () => {
-  const [products, setProducts] = useState(null);
+  const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  // TAREA 1: Implementar el useEffect para cargar los productos al montar el componente.
-  // TAREA 2: Manejar el estado de error y mostrar "Sin conexión" si falla.
+  const calculatePrice = (price, discount = 0) => {
+    const validPrice = Number(price) || 0;
+    const validDiscount = Number(discount) || 0;
 
-  // TAREA 3 (Lógica de Negocio): Crear una función "calculatePrice" que reciba
-  // el precio y el descuento, y retorne el valor final.
-  // Si hay descuento, el precio debe mostrarse en rojo.
+    if (validDiscount <= 0) {
+      return validPrice;
+    }
 
-  // TAREA 4 (PWA/UX): Implementar un botón de "Refrescar" que vuelva a ejecutar
-  // la petición sin recargar la página completa, asegurando que el estado
-  // de "loading" sea visible durante el proceso.
+    return validPrice - validPrice * (validDiscount / 100);
+  };
+
+  const formatCurrency = (value) => {
+    return new Intl.NumberFormat("es-MX", {
+      style: "currency",
+      currency: "MXN",
+    }).format(value);
+  };
+
+  const loadProducts = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const response = await fetchProducts();
+      setProducts(Array.isArray(response) ? response : []);
+    } catch (err) {
+      setProducts([]);
+      setError("Sin conexión");
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+ useEffect(() => {
+  const timerId = setTimeout(() => {
+    loadProducts();
+  }, 0);
+
+  return () => clearTimeout(timerId);
+}, [loadProducts]);
 
   return (
     <div className="product-container">
       <h2>Catálogo de Productos</h2>
 
+      <button type="button" onClick={loadProducts} disabled={loading}>
+        {loading ? "Actualizando..." : "Refrescar"}
+      </button>
+
       {loading && <p>Cargando catálogo...</p>}
-      {error && <p style={{ color: "orange" }}>{error}. Revisa tu conexión.</p>}
+
+      {error && (
+        <p style={{ color: "orange" }}>
+          {error}. Revisa tu conexión.
+        </p>
+      )}
+
+      {!loading && !error && products.length === 0 && (
+        <p>No hay productos disponibles.</p>
+      )}
 
       <ul>
-        {/* TAREA 5 (Seguridad): Evitar que la app truene si 'products' es null */}
-        {products &&
-          products.map((product) => (
-            <li key={product.id}>
-              {product.name} -
-              {/* Aquí debería mostrarse el precio final usando la lógica de la TAREA 3 */}
-              <span> ${product.price}</span>
-            </li>
-          ))}
-      </ul>
+        {products.map((product) => {
+          const finalPrice = calculatePrice(product.price, product.discount);
+          const hasDiscount = Number(product.discount) > 0;
 
-      {/* Insertar aquí el botón de la TAREA 4 */}
+          return (
+            <li key={product.id}>
+              <strong>{product.name}</strong>{" "}
+              {hasDiscount && (
+                <span>
+                  <span style={{ textDecoration: "line-through" }}>
+                    {formatCurrency(product.price)}
+                  </span>{" "}
+                  <span style={{ color: "red" }}>
+                    {formatCurrency(finalPrice)}
+                  </span>{" "}
+                  <small>({product.discount}% de descuento)</small>
+                </span>
+              )}
+
+              {!hasDiscount && <span>{formatCurrency(finalPrice)}</span>}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 };
