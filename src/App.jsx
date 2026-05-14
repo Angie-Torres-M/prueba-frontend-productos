@@ -51,85 +51,86 @@ const ProductList = () => {
     } catch (err) {
       setProducts([]);
       setError("Sin conexión");
-      console.error(err);
+      console.error("Error al cargar productos:", err);
     } finally {
       setLoading(false);
     }
   }, []);
 
- useEffect(() => {
-  const timerId = setTimeout(() => {
-    loadProducts();
-  }, 0);
+  useEffect(() => {
+    const timerId = setTimeout(() => {
+      loadProducts();
+    }, 0);
 
-  return () => clearTimeout(timerId);
-}, [loadProducts]);
+    return () => clearTimeout(timerId);
+  }, [loadProducts]);
 
- return (
-  <main className="page">
-    <section className="product-container">
-      <div className="header">
-        <div>
-          <p className="eyebrow">Prueba técnica React + Vite</p>
-          <h2>Catálogo de Productos</h2>
+  return (
+    <main className="page">
+      <section className="product-container">
+        <div className="header">
+          <div>
+            <p className="eyebrow">Prueba técnica React + Vite</p>
+            <h2>Catálogo de Productos</h2>
+          </div>
+
+          <button
+            className="refresh-button"
+            type="button"
+            onClick={loadProducts}
+            disabled={loading}
+          >
+            {loading ? "Actualizando..." : "Refrescar"}
+          </button>
         </div>
 
-        <button
-          className="refresh-button"
-          type="button"
-          onClick={loadProducts}
-          disabled={loading}
-        >
-          {loading ? "Actualizando..." : "Refrescar"}
-        </button>
-      </div>
+        {loading && <p className="status-message">Cargando catálogo...</p>}
 
-      {loading && <p className="status-message">Cargando catálogo...</p>}
+        {error && (
+          <p className="error-message">
+            {error}. Revisa tu conexión.
+          </p>
+        )}
 
-      {error && (
-        <p className="error-message">
-          {error}. Revisa tu conexión.
-        </p>
-      )}
+        {!loading && !error && products.length === 0 && (
+          <p className="status-message">No hay productos disponibles.</p>
+        )}
 
-      {!loading && !error && products.length === 0 && (
-        <p className="status-message">No hay productos disponibles.</p>
-      )}
+        <ul className="product-list">
+          {products.map((product) => {
+            const finalPrice = calculatePrice(product.price, product.discount);
+            const hasDiscount = Number(product.discount) > 0;
 
-      <ul className="product-list">
-        {products.map((product) => {
-          const finalPrice = calculatePrice(product.price, product.discount);
-          const hasDiscount = Number(product.discount) > 0;
+            return (
+              <li className="product-card" key={product.id}>
+                <div>
+                  <h3>{product.name}</h3>
 
-          return (
-            <li className="product-card" key={product.id}>
-              <div>
-                <h3>{product.name}</h3>
-                {hasDiscount && (
-                  <span className="discount-badge">
-                    {product.discount}% de descuento
+                  {hasDiscount && (
+                    <span className="discount-badge">
+                      {product.discount}% de descuento
+                    </span>
+                  )}
+                </div>
+
+                <div className="price-container">
+                  {hasDiscount && (
+                    <span className="original-price">
+                      {formatCurrency(product.price)}
+                    </span>
+                  )}
+
+                  <span className={hasDiscount ? "discount-price" : "price"}>
+                    {formatCurrency(finalPrice)}
                   </span>
-                )}
-              </div>
-
-              <div className="price-container">
-                {hasDiscount && (
-                  <span className="original-price">
-                    {formatCurrency(product.price)}
-                  </span>
-                )}
-
-                <span className={hasDiscount ? "discount-price" : "price"}>
-                  {formatCurrency(finalPrice)}
-                </span>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  </main>
-);
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </main>
+  );
 };
 
 export default ProductList;
