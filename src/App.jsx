@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import "./App.css";
 
 // API Simulada
 const fetchProducts = () => {
@@ -64,53 +65,71 @@ const ProductList = () => {
   return () => clearTimeout(timerId);
 }, [loadProducts]);
 
-  return (
-    <div className="product-container">
-      <h2>Catálogo de Productos</h2>
+ return (
+  <main className="page">
+    <section className="product-container">
+      <div className="header">
+        <div>
+          <p className="eyebrow">Prueba técnica React + Vite</p>
+          <h2>Catálogo de Productos</h2>
+        </div>
 
-      <button type="button" onClick={loadProducts} disabled={loading}>
-        {loading ? "Actualizando..." : "Refrescar"}
-      </button>
+        <button
+          className="refresh-button"
+          type="button"
+          onClick={loadProducts}
+          disabled={loading}
+        >
+          {loading ? "Actualizando..." : "Refrescar"}
+        </button>
+      </div>
 
-      {loading && <p>Cargando catálogo...</p>}
+      {loading && <p className="status-message">Cargando catálogo...</p>}
 
       {error && (
-        <p style={{ color: "orange" }}>
+        <p className="error-message">
           {error}. Revisa tu conexión.
         </p>
       )}
 
       {!loading && !error && products.length === 0 && (
-        <p>No hay productos disponibles.</p>
+        <p className="status-message">No hay productos disponibles.</p>
       )}
 
-      <ul>
+      <ul className="product-list">
         {products.map((product) => {
           const finalPrice = calculatePrice(product.price, product.discount);
           const hasDiscount = Number(product.discount) > 0;
 
           return (
-            <li key={product.id}>
-              <strong>{product.name}</strong>{" "}
-              {hasDiscount && (
-                <span>
-                  <span style={{ textDecoration: "line-through" }}>
-                    {formatCurrency(product.price)}
-                  </span>{" "}
-                  <span style={{ color: "red" }}>
-                    {formatCurrency(finalPrice)}
-                  </span>{" "}
-                  <small>({product.discount}% de descuento)</small>
-                </span>
-              )}
+            <li className="product-card" key={product.id}>
+              <div>
+                <h3>{product.name}</h3>
+                {hasDiscount && (
+                  <span className="discount-badge">
+                    {product.discount}% de descuento
+                  </span>
+                )}
+              </div>
 
-              {!hasDiscount && <span>{formatCurrency(finalPrice)}</span>}
+              <div className="price-container">
+                {hasDiscount && (
+                  <span className="original-price">
+                    {formatCurrency(product.price)}
+                  </span>
+                )}
+
+                <span className={hasDiscount ? "discount-price" : "price"}>
+                  {formatCurrency(finalPrice)}
+                </span>
+              </div>
             </li>
           );
         })}
       </ul>
-    </div>
-  );
+    </section>
+  </main>
+);
 };
 
 export default ProductList;
